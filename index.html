@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarrioVivo — Reporta, verifica y mejora tu colonia</title>
+  <meta name="description" content="Plataforma ciudadana para reportar problemas de tu colonia en el mapa, apoyar soluciones y coordinar jornadas vecinales." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Saltar al contenido</a>
+
+  <!-- Navegación superior editorial -->
+  <header class="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" data-view="mapa" aria-label="BarrioVivo inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="9" fill="#14532D" />
+            <path d="M16 7.5C12.4 7.5 9.5 10.3 9.5 13.8C9.5 18.6 16 24.5 16 24.5C16 24.5 22.5 18.6 22.5 13.8C22.5 10.3 19.6 7.5 16 7.5Z" fill="#FAF9F5" />
+            <circle cx="16" cy="13.8" r="2.6" fill="#D95D39" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>BarrioVivo</strong>
+          <small>Colonia Los Pinos</small>
+        </span>
+      </button>
+
+      <nav class="top-nav" aria-label="Secciones principales">
+        <button type="button" class="nav-pill active" data-view="mapa" aria-current="page">Mapa y Reportes</button>
+        <button type="button" class="nav-pill" data-view="jornadas">Jornadas</button>
+        <button type="button" class="nav-pill" data-view="normas">Normas y Roles</button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="role-pill-wrap" title="Cambia el rol para probar los permisos del sistema">
+          <span class="role-indicator" id="role-indicator" aria-hidden="true"></span>
+          <label for="role-select" class="sr-only">Rol activo</label>
+          <select id="role-select" class="role-select">
+            <option value="usuario">Usuario · Vecino</option>
+            <option value="moderador">Moderador · Líder</option>
+            <option value="administrador">Admin · Gestión</option>
+            <option value="supervisor">Supervisor · Comité</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-new-report">+ Reportar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cinta sutil de rol activo -->
+  <div class="role-strip" id="role-strip" aria-live="polite"></div>
+
+  <main id="main-content" class="page-container">
+    <!-- ====================================================================
+         VISTA 1: MAPA INTERACTIVO Y REPORTES
+         ==================================================================== -->
+    <section class="view active" id="view-mapa" aria-labelledby="hero-title">
+      <div class="hero-strip">
+        <div class="hero-left">
+          <span class="kicker">Convivencia ciudadana · En vivo</span>
+          <h1 id="hero-title">Reporta problemas de tu colonia.<br />Resuélvelos en comunidad.</h1>
+          <p class="hero-lead">
+            Ubica fallas en el mapa, apoya prioridades con un clic y sigue cada avance con transparencia.
+          </p>
+        </div>
+
+        <div class="hero-metrics" id="hero-metrics"></div>
+      </div>
+
+      <!-- Barra de filtros limpia -->
+      <div class="filter-toolbar">
+        <div class="chip-row" id="category-chips" role="group" aria-label="Filtrar por categoría">
+          <button type="button" class="filter-chip active" data-cat="all">Todos</button>
+          <button type="button" class="filter-chip" data-cat="Luminaria">💡 Luminaria</button>
+          <button type="button" class="filter-chip" data-cat="Calle">🚧 Calle / Bache</button>
+          <button type="button" class="filter-chip" data-cat="Limpieza">🗑️ Limpieza</button>
+          <button type="button" class="filter-chip" data-cat="Parque">🌳 Áreas Verdes</button>
+        </div>
+
+        <div class="status-filter-wrap">
+          <label for="search-input" class="sr-only">Buscar reporte</label>
+          <input type="search" id="search-input" class="minimal-search" placeholder="Buscar calle o reporte..." />
+          <label for="status-filter" class="sr-only">Filtrar por estado</label>
+          <select id="status-filter" class="minimal-select">
+            <option value="all">Todos los estados</option>
+            <option value="Reportado">Reportado</option>
+            <option value="Verificado">Verificado</option>
+            <option value="En proceso">En proceso</option>
+            <option value="Resuelto">Resuelto</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Espacio principal: Mapa interactivo + Feed visual -->
+      <div class="workspace-split">
+        <!-- Mapa interactivo de la colonia -->
+        <div class="map-panel">
+          <div class="map-header">
+            <div>
+              <strong>Mapa interactivo · Colonia Los Pinos</strong>
+              <span id="map-hint-text">Haz clic en un pin para ver el detalle o marca un punto nuevo</span>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-pick-on-map">📍 Marcar punto</button>
+          </div>
+
+          <div class="map-canvas" id="map-canvas" role="region" aria-label="Mapa interactivo de reportes">
+            <svg class="map-svg" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="800" height="520" fill="#F1EFE7" />
+
+              <!-- Bloques residenciales -->
+              <rect x="34" y="34" width="190" height="128" rx="14" fill="#E7E4D8" />
+              <rect x="266" y="34" width="210" height="128" rx="14" fill="#E7E4D8" />
+              <rect x="520" y="34" width="246" height="128" rx="14" fill="#E7E4D8" />
+
+              <rect x="34" y="206" width="190" height="136" rx="14" fill="#E7E4D8" />
+              <!-- Parque Central -->
+              <rect x="266" y="206" width="210" height="136" rx="18" fill="#D4E8D5" stroke="#A7D1AA" stroke-width="2" />
+              <circle cx="322" cy="252" r="18" fill="#B8DCBA" />
+              <circle cx="424" cy="296" r="22" fill="#B8DCBA" />
+              <circle cx="370" cy="274" r="11" fill="#9BC89E" />
+              <rect x="520" y="206" width="246" height="136" rx="14" fill="#E7E4D8" />
+
+              <rect x="34" y="384" width="190" height="104" rx="14" fill="#E7E4D8" />
+              <rect x="266" y="384" width="210" height="104" rx="14" fill="#E7E4D8" />
+              <!-- Cancha comunitaria -->
+              <rect x="520" y="384" width="246" height="104" rx="14" fill="#DCE8DE" stroke="#B6D3BA" stroke-width="1.5" />
+              <rect x="556" y="402" width="174" height="68" rx="6" fill="none" stroke="#8EB894" stroke-width="1.5" stroke-dasharray="4 4" />
+
+              <!-- Vialidad -->
+              <path d="M0 184 H800" stroke="#FFFFFF" stroke-width="24" />
+              <path d="M0 364 H800" stroke="#FFFFFF" stroke-width="20" />
+              <path d="M245 0 V520" stroke="#FFFFFF" stroke-width="22" />
+              <path d="M498 0 V520" stroke="#FFFFFF" stroke-width="22" />
+
+              <path d="M0 184 H800" stroke="#DFDCD0" stroke-width="1.2" stroke-dasharray="8 8" />
+              <path d="M245 0 V520" stroke="#DFDCD0" stroke-width="1.2" stroke-dasharray="8 8" />
+
+              <!-- Nombres de sectores -->
+              <text x="56" y="179" font-size="11" font-weight="700" fill="#7D8078" letter-spacing="1.2">AV. LOS PINOS</text>
+              <text x="540" y="359" font-size="10.5" font-weight="700" fill="#7D8078" letter-spacing="1.1">PASAJE LAS FLORES</text>
+              <text x="371" y="278" text-anchor="middle" font-size="13" font-weight="800" fill="#1B5E38">Parque Central</text>
+              <text x="643" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#2E6B47">Cancha Comunitaria</text>
+              <text x="129" y="102" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6F726A">Sector Norte</text>
+              <text x="643" y="102" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6F726A">Centro Escolar</text>
+              <text x="129" y="440" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6F726A">Entrada Sur</text>
+            </svg>
+
+            <div class="map-pins-layer" id="map-pins-layer"></div>
+          </div>
+
+          <div class="map-footer-bar">
+            <div class="map-legend" aria-label="Leyenda de estados">
+              <span><i class="dot dot-reportado"></i>Reportado</span>
+              <span><i class="dot dot-verificado"></i>Verificado / En proceso</span>
+              <span><i class="dot dot-resuelto"></i>Resuelto</span>
+            </div>
+            <span class="map-tip">Pasa el cursor sobre un reporte para ubicarlo</span>
+          </div>
+        </div>
+
+        <!-- Feed de tarjetas con fotografía real -->
+        <div class="feed-panel">
+          <div class="feed-header">
+            <h2 id="feed-count-label">Reportes recientes</h2>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-inline-report">+ Plantilla rápida</button>
+          </div>
+          <div class="reports-list" id="reports-list"></div>
+          <div class="empty-box hidden" id="reports-empty">
+            <p>No hay reportes que coincidan con tu búsqueda.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VISTA 2: JORNADAS COMUNITARIAS
+         ==================================================================== -->
+    <section class="view" id="view-jornadas" aria-labelledby="jornadas-title">
+      <div class="section-head">
+        <div>
+          <span class="kicker">Acción colectiva</span>
+          <h2 id="jornadas-title">Jornadas vecinales de esta semana</h2>
+          <p class="section-sub">Cuando cuidamos juntos los espacios públicos, crece la confianza y el respeto en toda la colonia.</p>
+        </div>
+        <div id="admin-jornada-cta"></div>
+      </div>
+
+      <div class="jornadas-grid" id="jornadas-grid"></div>
+    </section>
+
+    <!-- ====================================================================
+         VISTA 3: NORMAS Y ROLES
+         ==================================================================== -->
+    <section class="view" id="view-normas" aria-labelledby="normas-title">
+      <div class="section-head">
+        <div>
+          <span class="kicker">Marco de convivencia</span>
+          <h2 id="normas-title">Reglas claras y responsabilidades por rol</h2>
+          <p class="section-sub">Cuatro normas simples protegen el trato respetuoso y cuatro roles garantizan que cada reporte avance.</p>
+        </div>
+      </div>
+
+      <div class="rules-grid" id="rules-grid"></div>
+
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <h3>Simula cualquiera de los 4 roles</h3>
+          <span>Haz clic en una tarjeta para probar sus permisos al instante</span>
+        </div>
+        <div class="roles-cards-grid" id="roles-cards-grid"></div>
+      </div>
+
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <h3>Bitácora transparente de la comunidad</h3>
+          <span>Cada verificación, avance y cierre queda registrado públicamente</span>
+        </div>
+        <ul class="activity-feed" id="activity-feed"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página minimalista de producto -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span><strong>BarrioVivo</strong> · Plataforma ciudadana de convivencia · Colonia Los Pinos</span>
+      <button type="button" class="btn-link-subtle" id="btn-reset-demo">Restaurar datos demo</button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       MODAL 1: NUEVO REPORTE CON PLANTILLAS EN 1 CLIC + PREVIEW FOTO
+       ====================================================================== -->
+  <dialog id="report-modal" class="modal" aria-labelledby="report-modal-title">
+    <div class="modal-box">
+      <header class="modal-head">
+        <div>
+          <span class="kicker">Reporte en 10 segundos</span>
+          <h3 id="report-modal-title">Elige una plantilla rápida</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="report-modal" aria-label="Cerrar">✕</button>
+      </header>
+
+      <div class="modal-content">
+        <div class="template-grid" id="template-grid" role="group" aria-label="Plantillas de reporte"></div>
+
+        <!-- Preview visual de la plantilla elegida -->
+        <div class="tpl-preview-strip" id="tpl-preview-strip">
+          <img id="tpl-preview-img" src="assets/reporte-luminaria.jpg" alt="Vista previa de referencia" />
+          <div>
+            <strong id="tpl-preview-label">Plantilla: Luminaria apagada</strong>
+            <span id="tpl-preview-coords">Ubicación lista para publicar en el mapa</span>
+          </div>
+        </div>
+
+        <form id="new-report-form" class="clean-form" novalidate>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="rep-title">Título del problema *</label>
+              <input type="text" id="rep-title" required maxlength="85" placeholder="Ej. Luminaria apagada frente al parque" />
+            </div>
+            <div class="field">
+              <label for="rep-sector">Ubicación en la colonia *</label>
+              <select id="rep-sector" required>
+                <option value="Av. Los Pinos · Esquina Norte|22|35">Av. Los Pinos · Esquina Norte</option>
+                <option value="Parque Central · Costado Sur|47|54">Parque Central · Costado Sur</option>
+                <option value="Pasaje Las Flores · Casa #14|68|69">Pasaje Las Flores · Casa #14</option>
+                <option value="Centro Escolar · Acera Este|78|24">Centro Escolar · Acera Este</option>
+                <option value="Entrada Sur · Parada de buses|18|82">Entrada Sur · Parada de buses</option>
+                <option value="Cancha Comunitaria · Acceso|76|82">Cancha Comunitaria · Acceso</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="rep-category">Categoría *</label>
+              <select id="rep-category" required>
+                <option value="Luminaria">Luminaria</option>
+                <option value="Calle">Calle</option>
+                <option value="Limpieza">Limpieza</option>
+                <option value="Parque">Parque</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rep-author">Tu nombre *</label>
+              <input type="text" id="rep-author" required value="Andrea Morales" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="rep-desc">Descripción breve *</label>
+            <textarea id="rep-desc" rows="2" required placeholder="Indica desde cuándo ocurre y cómo afecta a los vecinos..."></textarea>
+          </div>
+
+          <label class="consent-check">
+            <input type="checkbox" id="rep-norms" required />
+            <span>Confirmo que este reporte es real, respetuoso y no expone datos privados de vecinos.</span>
+          </label>
+
+          <div class="modal-form-foot">
+            <span class="form-msg-err" id="rep-error" role="alert"></span>
+            <div style="display:flex;gap:10px;margin-left:auto;">
+              <button type="button" class="btn btn-secondary" data-close="report-modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Publicar en el mapa</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================
+       MODAL 2: DETALLE DE REPORTE
+       ====================================================================== -->
+  <dialog id="detail-modal" class="modal" aria-labelledby="detail-modal-title">
+    <div class="modal-box modal-detail-box">
+      <header class="modal-head">
+        <div>
+          <span class="detail-code" id="detail-code">#BV-101</span>
+          <h3 id="detail-modal-title">Detalle del reporte</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="detail-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <div class="modal-content" id="detail-modal-body"></div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================
+       MODAL 3: ADMINISTRADOR — NUEVA JORNADA COMUNITARIA
+       ====================================================================== -->
+  <dialog id="jornada-modal" class="modal" aria-labelledby="jornada-modal-title">
+    <div class="modal-box modal-sm">
+      <header class="modal-head">
+        <div>
+          <span class="kicker">Panel de Administrador</span>
+          <h3 id="jornada-modal-title">Convocar nueva jornada vecinal</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="jornada-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <form id="jornada-form" class="modal-content clean-form">
+        <div class="field">
+          <label for="jor-title">Título de la jornada *</label>
+          <input type="text" id="jor-title" required placeholder="Ej. Pintura de bancas en Parque Central" />
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="jor-date">Fecha y hora *</label>
+            <input type="text" id="jor-date" required placeholder="Ej. Sábado · 8:00 a. m." />
+          </div>
+          <div class="field">
+            <label for="jor-goal">Meta de voluntarios *</label>
+            <input type="number" id="jor-goal" min="4" max="60" value="16" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="jor-place">Punto de reunión *</label>
+          <input type="text" id="jor-place" required placeholder="Ej. Entrada Parque Central" />
+        </div>
+        <div class="field">
+          <label for="jor-desc">Descripción breve *</label>
+          <textarea id="jor-desc" rows="2" required placeholder="Qué haremos y qué materiales están incluidos..."></textarea>
+        </div>
+        <div class="modal-form-foot">
+          <button type="button" class="btn btn-secondary" data-close="jornada-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Publicar jornada</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
